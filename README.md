@@ -4,3 +4,4 @@ Homepage and privacy policy for the VocaNote Chrome extension, served with GitHu
 
 - Homepage: https://phanhuudinh.github.io/vocanote/
 - Privacy policy: https://phanhuudinh.github.io/vocanote/privacy.html
+- Terms of service: https://phanhuudinh.github.io/vocanote/terms.html
