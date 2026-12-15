@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy · VocaNote</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Mynerve&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header>
+      <a href="index.html"><img src="logo.png" alt="VocaNote"></a>
+      <h1>Privacy Policy</h1>
+    </header>
+    <p class="muted">VocaNote Chrome extension · Last updated December 15, 2026</p>
+
+    <h2>Summary</h2>
+    <p class="note">VocaNote has no server of its own. It does not collect, sell or share your data with anyone, and its developer cannot see your data.</p>
+
+    <h2>Data VocaNote stores</h2>
+    <p>When you save a word, VocaNote stores the word, its pronunciation, part of speech, Vietnamese meaning, English definition, example sentence, your note, the sentence the word appeared in, the title and address of the page you were reading, and your review progress. This data is kept in the extension's local storage in your browser (<code>chrome.storage.local</code>).</p>
+
+    <h2>Data sent when you look up a word</h2>
+    <p>Only <b>the text you highlight</b> is sent out, to two services, to look up its meaning:</p>
+    <ul>
+      <li><b>Free Dictionary API</b> (<code>api.dictionaryapi.dev</code>) for the pronunciation, English definition and examples.</li>
+      <li><b>Google Translate</b> (<code>translate.googleapis.com</code>) for the Vietnamese meaning.</li>
+    </ul>
+    <p>The surrounding sentence, the page address, your notes and all other data are not sent to these services.</p>
+
+    <h2>Google Drive sync (optional)</h2>
+    <p>If you click <b>Connect Google Drive</b>, VocaNote requests a single permission: <code>https://www.googleapis.com/auth/drive.appdata</code>. It only lets VocaNote read and write the <b>hidden application data folder</b> reserved for VocaNote in your own Google Drive. VocaNote <b>cannot</b> see, read or change any other file in your Drive.</p>
+    <ul>
+      <li>VocaNote stores your whole word list as one file, <code>vocanote.json</code>, in that folder, to keep your computers in sync.</li>
+      <li>Data travels directly between your browser and Google Drive, without passing through any other server.</li>
+      <li>Data received from Google APIs is used only to provide this sync feature. It is not used for advertising, not transferred to third parties, not used to train AI models, and not read by any person.</li>
+    </ul>
+    <p>VocaNote's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+    <h2>Deleting your data and revoking access</h2>
+    <ul>
+      <li><b>Stop syncing:</b> click <b>Disconnect</b> on the notebook page.</li>
+      <li><b>Revoke Google access:</b> go to <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> and remove VocaNote.</li>
+      <li><b>Delete the copy in Drive:</b> open Google Drive → Settings → Manage apps → VocaNote → Delete hidden app data.</li>
+      <li><b>Delete the data on your computer:</b> remove the VocaNote extension from Chrome.</li>
+    </ul>
+
+    <h2>Changes to this policy</h2>
+    <p>If this policy changes, this page will be updated together with the date at the top.</p>
+
+    <footer>
+      <a href="index.html">← VocaNote</a>
+    </footer>
+  </main>
+</body>
+</html>
