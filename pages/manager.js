@@ -41,19 +41,39 @@ function speak(w) {
   else fallback();
 }
 
-// Set text and wrap the search term in <mark> without using innerHTML.
-function setHighlighted(el, text, q) {
+const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Regex source matching a vocab word and its inflections (compound -> compounds, compounded).
+function formsPattern(term) {
+  const t = term.trim();
+  const m = /^(.*?)([a-z]+)$/i.exec(t);
+  if (!m || m[2].length < 3) return escapeRe(t);
+  const [, head, last] = m;
+  const h = escapeRe(head);
+  let stem = escapeRe(last);
+  if (/[^aeiou]y$/i.test(last)) stem = `${escapeRe(last.slice(0, -1))}(?:y|i)`;
+  else if (/[^s]s$/i.test(last)) stem = escapeRe(last.slice(0, -1));
+  else if (/e$/i.test(last)) stem = `${escapeRe(last.slice(0, -1))}e?`;
+  return `\\b${h}${stem}[a-z]*`;
+}
+
+// Set text and wrap the search term / vocab word (with inflections) in <mark> without using innerHTML.
+function setHighlighted(el, text, q, word) {
   el.replaceChildren();
   if (!text) return;
-  if (!q) { el.textContent = text; return; }
-  const lower = text.toLowerCase();
+  const parts = [];
+  if (q) parts.push(escapeRe(q));
+  if (word) parts.push(formsPattern(word));
+  if (!parts.length) { el.textContent = text; return; }
+  const re = new RegExp(parts.join('|'), 'gi');
   let i = 0;
-  for (let j = lower.indexOf(q); j >= 0; j = lower.indexOf(q, i)) {
-    el.append(text.slice(i, j));
-    const m = document.createElement('mark');
-    m.textContent = text.slice(j, j + q.length);
-    el.append(m);
-    i = j + q.length;
+  for (const m of text.matchAll(re)) {
+    if (!m[0]) continue;
+    el.append(text.slice(i, m.index));
+    const mark = document.createElement('mark');
+    mark.textContent = m[0];
+    el.append(mark);
+    i = m.index + m[0].length;
   }
   el.append(text.slice(i));
 }
@@ -83,7 +103,7 @@ function renderRow(w, q) {
   node.querySelector('.pos').textContent = w.partOfSpeech || '';
   setHighlighted(node.querySelector('.vi'), w.meaningVi || '—', q);
   setHighlighted(node.querySelector('.en'), w.definitionEn, q);
-  setHighlighted(node.querySelector('.ctx'), w.context ? `“${w.context}”` : '', q);
+  setHighlighted(node.querySelector('.ctx'), w.context ? `“${w.context}”` : '', q, w.word);
   setHighlighted(node.querySelector('.note'), w.note, q);
   const box = node.querySelector('.box');
   const level = w.review?.box || 1;
