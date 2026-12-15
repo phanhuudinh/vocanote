@@ -1,0 +1,75 @@
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; }
+
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px max(4vw, 16px);
+}
+.progress { font-size: 24px; color: var(--red); transform: rotate(-2deg); }
+.all { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; cursor: pointer; min-height: 44px; }
+.all input { width: 18px; height: 18px; accent-color: var(--red); }
+
+.bar { height: 10px; margin: 0 max(4vw, 16px); border: 2px solid var(--ink); border-radius: 999px; background: var(--sheet); overflow: hidden; }
+#barFill { height: 100%; width: 0; background: var(--red); transition: width .3s; }
+
+main { flex: 1; display: grid; place-items: center; padding: 32px max(4vw, 16px) 40px; }
+.stage { width: min(640px, 100%); }
+
+/* Card: a taped-down notebook page with a red margin */
+.card {
+  position: relative;
+  min-height: min(56vh, 420px);
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  background-color: var(--sheet);
+  background-image: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+  border: 2px solid var(--ink); border-radius: 16px;
+  box-shadow: 7px 7px 0 var(--ink);
+  padding: 48px clamp(20px, 5vw, 56px) 40px clamp(56px, 8vw, 80px);
+  cursor: pointer; outline: none;
+}
+.card::before { content: ""; position: absolute; left: clamp(36px, 5vw, 52px); top: 0; bottom: 0; width: 2px; background: var(--margin); }
+.card::after {
+  content: ""; position: absolute; top: -14px; left: 50%; width: 110px; height: 28px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: var(--tape); border-radius: 3px;
+}
+.card:focus-visible { outline: 3px dashed var(--blue); outline-offset: 6px; }
+.face { width: 100%; position: relative; }
+.card .back { display: none; }
+.card.flipped .front { display: none; }
+.card.flipped .back { display: block; animation: reveal .18s ease-out; }
+@keyframes reveal { from { opacity: 0; transform: translateY(4px) rotate(-.4deg); } }
+
+.word { font: 900 clamp(36px, 7vw, 56px)/1.05 var(--sans); overflow-wrap: anywhere; }
+.word.small { font-size: 22px; color: var(--muted); font-weight: 800; }
+.phon { color: var(--muted); margin-top: 8px; font-size: 17px; }
+.ctx { margin: 26px auto 0; max-width: 52ch; padding: 10px 14px; background: var(--sticky); border-radius: 8px; transform: rotate(-.6deg); font-size: 16px; line-height: 1.55; color: var(--muted); }
+.ctx b { color: var(--red); font-weight: 900; }
+.hint { margin-top: 28px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.hint .hand { display: block; font-size: 22px; color: var(--red); margin-bottom: 4px; }
+
+.vi { font: 900 clamp(26px, 4.5vw, 36px)/1.2 var(--sans); margin-top: 14px; color: var(--blue); }
+.en { margin: 16px auto 0; max-width: 52ch; font-size: 16px; color: var(--ink); }
+.ex { margin: 10px auto 0; max-width: 52ch; font-size: 15px; font-style: italic; color: var(--muted); }
+.note { margin-top: 16px; font: 400 21px/1.35 var(--hand); color: var(--red); }
+.en:empty, .ex:empty, .note:empty, .ctx:empty, .phon:empty { display: none; }
+
+.controls { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 28px; }
+.answer { min-height: 52px; padding: 0 26px; font-size: 16px; }
+.answer.forgot { background: var(--sheet); }
+.round { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--ink); background: var(--sheet); }
+.round:hover { background: var(--sticky); }
+kbd { font: 800 11px var(--sans); background: rgba(0, 0, 0, .1); border-radius: 5px; padding: 2px 6px; }
+.red kbd { background: rgba(255, 255, 255, .25); }
+
+.done { width: min(520px, 100%); }
+.done-card { background: var(--sheet); border: 2px solid var(--ink); border-radius: 16px; padding: 40px 32px; text-align: center; box-shadow: 7px 7px 0 var(--ink); }
+.done-card .word { color: var(--red); transform: rotate(-2deg); }
+.done-card p { font-size: 17px; color: var(--muted); margin: 14px 0 24px; }
+.done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.done-actions > * { min-height: 48px; }
+
+@media (max-width: 480px) {
+  .answer { padding: 0 18px; }
+  .answer kbd { display: none; }
+}

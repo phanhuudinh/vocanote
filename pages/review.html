@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ôn tập VocaNote</title>
+  <meta name="claude:search" content="Trang ôn tập flashcard của VocaNote. Mặt trước hiện từ tiếng Anh, phiên âm và câu ngữ cảnh; lật thẻ để xem nghĩa tiếng Việt và định nghĩa, rồi chọn Quên hoặc Nhớ theo hệ Leitner. Thẻ trắng như trang vở có lề đỏ, dán băng keo, đặt trên nền giấy kẻ ô; chữ viết tay Mynerve cho gợi ý.">
+  <link rel="stylesheet" href="../fonts/fonts.css">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="review.css">
+</head>
+<body>
+  <header class="top">
+    <a class="btn ghost" href="manager.html"><i data-icon="back"></i>Vở từ</a>
+    <div id="progress" class="progress hand"></div>
+    <label class="all"><input type="checkbox" id="allToggle"> Ôn tất cả</label>
+  </header>
+  <div id="bar" class="bar"><div id="barFill"></div></div>
+
+  <main>
+    <section id="cardWrap" class="stage">
+      <div id="card" class="card" tabindex="0" role="button" aria-label="Lật thẻ">
+        <div class="face front">
+          <div class="word" id="fWord"></div>
+          <div class="phon" id="fPhon"></div>
+          <blockquote class="ctx" id="fCtx"></blockquote>
+          <div class="hint"><span class="hand">lật thẻ xem nghĩa →</span> bấm vào thẻ hoặc nhấn <kbd>Space</kbd></div>
+        </div>
+        <div class="face back">
+          <div class="word small" id="bWord"></div>
+          <div class="vi" id="bVi"></div>
+          <div class="en" id="bEn"></div>
+          <div class="ex" id="bEx"></div>
+          <div class="note" id="bNote"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="icon round" id="speak" title="Phát âm (P)" aria-label="Phát âm"><i data-icon="speak"></i></button>
+        <button class="answer forgot" id="forgot" disabled><i data-icon="x"></i>Quên <kbd>1</kbd></button>
+        <button class="answer red" id="remembered" disabled><i data-icon="check"></i>Nhớ <kbd>2</kbd></button>
+      </div>
+    </section>
+
+    <section id="done" class="done" hidden>
+      <div class="done-card">
+        <div class="word">Xong rồi!</div>
+        <p id="doneText"></p>
+        <div class="done-actions">
+          <button id="again" class="red">Ôn tất cả từ</button>
+          <a class="btn" href="manager.html">Về vở từ</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="review.js"></script>
+</body>
+</html>

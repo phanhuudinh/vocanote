@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VocaNote</title>
+  <link rel="stylesheet" href="../fonts/fonts.css">
+  <link rel="stylesheet" href="../pages/common.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="sheet">
+    <header class="top">
+      <div class="brand">VocaNote</div>
+      <span class="hand nudge" id="nudge">chưa có gì để ôn</span>
+    </header>
+
+    <div class="figures">
+      <div class="fig"><strong id="total">0</strong><span>từ đã lưu</span></div>
+      <div class="fig due"><strong id="due">0</strong><span>cần ôn</span></div>
+    </div>
+
+    <nav class="actions">
+      <button class="red" id="review"><i data-icon="cards"></i>Ôn ngay</button>
+      <button id="manager"><i data-icon="book"></i>Mở vở</button>
+    </nav>
+
+    <ul id="recent" class="ruled"></ul>
+    <p class="hand hint">bôi đen một từ rồi bấm “+ Ghi lại”</p>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

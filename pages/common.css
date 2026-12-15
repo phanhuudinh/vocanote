@@ -1,0 +1,76 @@
+/* VocaNote — "Vở kẻ ô" (graph-paper notebook) shared styles. Fonts: ../fonts/fonts.css */
+:root {
+  color-scheme: light;
+  --paper: #fbfbf7;
+  --sheet: #ffffff;
+  --ink: #1d1d1f;
+  --muted: #5b5f69;
+  --faint: #9aa3b5;
+  --grid: #e3e8f0;
+  --rule: #dfe5ee;
+  --line: #d6dbe4;
+  --red: #e5484d;
+  --red-soft: #ffd6d6;
+  --red-deep: #c4262c;
+  --margin: #f19a9d;
+  --blue: #2f5bd3;
+  --sticky: #fff6d6;
+  --tape: rgba(255, 214, 102, .85);
+  --sans: Nunito, ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif;
+  --hand: Mynerve, "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font: 600 15px/1.5 var(--sans);
+  overflow-x: clip;
+}
+svg { width: 18px; height: 18px; flex: none; }
+[hidden] { display: none !important; }
+
+button, .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 42px; padding: 0 16px;
+  border: 2px solid var(--ink); border-radius: 12px;
+  background: var(--sheet); color: var(--ink);
+  font: 800 14px var(--sans);
+  text-decoration: none; cursor: pointer;
+  transition: transform .08s, box-shadow .08s;
+}
+button:hover:not(:disabled), .btn:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px dashed var(--blue); outline-offset: 3px;
+}
+button:disabled { opacity: .4; cursor: default; }
+.red { background: var(--red); color: #fff; box-shadow: 2px 2px 0 var(--ink); }
+.red:hover:not(:disabled) { box-shadow: 3px 3px 0 var(--ink); }
+.dark { background: var(--ink); color: #fff; box-shadow: 2px 2px 0 var(--red); }
+.dark:hover:not(:disabled) { box-shadow: 3px 3px 0 var(--red) !important; }
+.ghost { border-color: transparent; background: transparent; }
+.ghost:hover { box-shadow: none !important; background: rgba(0, 0, 0, .05); }
+.icon { width: 40px; padding: 0; border-color: transparent; background: transparent; color: var(--ink); }
+.icon:hover { box-shadow: none !important; transform: none !important; background: rgba(0, 0, 0, .06); }
+.icon.danger:hover { color: var(--red); }
+
+input, textarea, select {
+  font: 600 16px/1.4 var(--sans); color: var(--ink);
+  border: 2px solid var(--ink); border-radius: 12px;
+  padding: 9px 12px; background: var(--sheet);
+}
+input::placeholder, textarea::placeholder { color: var(--faint); }
+textarea { resize: vertical; }
+
+.hand { font-family: var(--hand); font-weight: 400; }
+.headword { font: 900 22px/1.15 var(--sans); }
+.phon { color: var(--muted); font-weight: 600; }
+.pos { color: var(--blue); font-weight: 800; }
+mark { background: none; color: var(--red); font-weight: 800; }
+.muted { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

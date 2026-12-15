@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vở từ VocaNote</title>
+  <meta name="claude:search" content="Sổ từ vựng của extension VocaNote: danh sách các từ tiếng Anh đã lưu kèm phiên âm, nghĩa tiếng Việt, định nghĩa và câu ngữ cảnh. Người dùng tìm kiếm, lọc, sửa, xoá, thêm từ và xuất CSV hoặc sao lưu JSON. Giao diện như một cuốn vở kẻ ô: nền giấy ô vuông, chữ tròn Nunito, ghi chú viết tay Mynerve, điểm nhấn bút đỏ.">
+  <link rel="stylesheet" href="../fonts/fonts.css">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="manager.css">
+</head>
+<body>
+  <header class="band">
+    <div class="wrap">
+      <div class="titlerow">
+        <h1>Vở từ vựng <span class="hand">của tôi</span></h1>
+        <div class="figures">
+          <div><strong id="total">0</strong><span>từ</span></div>
+          <div class="due"><strong id="due">0</strong><span>cần ôn</span></div>
+          <div><strong id="learned">0</strong><span>đã thuộc</span></div>
+        </div>
+      </div>
+      <div class="searchrow">
+        <input id="search" type="search" placeholder="Tìm từ, nghĩa, ghi chú…" autocomplete="off">
+        <a class="btn red" href="review.html"><i data-icon="cards"></i>Ôn tập</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="toolbar">
+      <div class="chips" id="filter" role="radiogroup" aria-label="Lọc">
+        <button type="button" data-v="all" aria-pressed="true">Tất cả</button>
+        <button type="button" data-v="due" aria-pressed="false">Cần ôn</button>
+        <button type="button" data-v="learned" aria-pressed="false">Đã thuộc</button>
+      </div>
+      <select id="sort" aria-label="Sắp xếp">
+        <option value="new">Mới nhất</option>
+        <option value="old">Cũ nhất</option>
+        <option value="az">A → Z</option>
+      </select>
+      <span class="count muted" id="count"></span>
+    </div>
+
+    <form id="addForm" class="add">
+      <input id="addInput" placeholder="Thêm từ bằng tay, nghĩa sẽ tự tra…" autocomplete="off">
+      <button class="dark" type="submit"><i data-icon="plus"></i><span>Thêm</span></button>
+    </form>
+
+    <div id="list"></div>
+
+    <section class="sync" id="sync" hidden>
+      <div class="sync-head">
+        <i data-icon="cloud"></i>
+        <div>
+          <b>Đồng bộ Google Drive</b>
+          <div class="sync-status" id="syncStatus"></div>
+        </div>
+      </div>
+      <div class="sync-actions">
+        <button id="syncConnect" class="dark" hidden><i data-icon="cloud"></i>Kết nối Google Drive</button>
+        <button id="syncNow" hidden><i data-icon="sync"></i>Đồng bộ ngay</button>
+        <button id="syncDisconnect" class="ghost" hidden>Ngắt kết nối</button>
+      </div>
+    </section>
+
+    <footer class="data">
+      <span class="muted">Dữ liệu</span>
+      <button id="exportCsv" class="ghost"><i data-icon="download"></i>CSV cho Anki, Quizlet</button>
+      <button id="exportJson" class="ghost"><i data-icon="download"></i>Sao lưu JSON</button>
+      <label class="btn ghost" for="importJson"><i data-icon="upload"></i>Nhập JSON</label>
+      <input type="file" id="importJson" accept=".json,application/json" hidden>
+    </footer>
+  </main>
+
+  <template id="rowTpl">
+    <article class="entry">
+      <div class="lemma">
+        <div class="headword word"></div>
+        <div class="sub"><span class="phon"></span> <span class="pos"></span></div>
+        <div class="box" title="Tiến độ ôn tập"></div>
+      </div>
+      <div class="view">
+        <div class="vi"></div>
+        <div class="en"></div>
+        <blockquote class="ctx"></blockquote>
+        <div class="note"></div>
+        <div class="meta"><a class="src" target="_blank" rel="noopener"></a><span class="date"></span></div>
+      </div>
+      <div class="ops">
+        <button class="icon speak" title="Phát âm" aria-label="Phát âm"><i data-icon="speak"></i></button>
+        <button class="icon edit" title="Sửa" aria-label="Sửa"><i data-icon="edit"></i></button>
+        <button class="icon danger del" title="Xoá" aria-label="Xoá"><i data-icon="trash"></i></button>
+      </div>
+    </article>
+  </template>
+
+  <script type="module" src="manager.js"></script>
+</body>
+</html>

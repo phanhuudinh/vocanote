@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "VocaNote",
+  "version": "1.2.0",
+  "description": "Highlight unfamiliar English words to look up and save them with Vietnamese meanings, then review with flashcards.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "scripting",
+    "identity",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "https://api.dictionaryapi.dev/*",
+    "https://translate.googleapis.com/*",
+    "https://www.googleapis.com/*"
+  ],
+  "oauth2": {
+    "client_id": "594321122603-jj6i0d6m3i3or95fspikdugpmn3ulnhc.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/drive.appdata"
+    ]
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "content/content.css",
+        "fonts/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "VocaNote",
+    "default_icon": {
+      "16": "icons/16.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}

@@ -1,0 +1,28 @@
+body { width: 360px; padding: 12px; }
+.sheet { background: var(--sheet); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); overflow: hidden; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 18px; border-bottom: 2px solid var(--ink); }
+.brand { font: 900 20px/1 var(--sans); }
+.nudge { font-size: 18px; line-height: 1.1; color: var(--red); text-align: right; }
+
+.figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px 18px 0; }
+.fig { border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
+.fig strong { font: 900 30px/1 var(--sans); }
+.fig span { font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+.fig.due { background: var(--red-soft); }
+.fig.due strong { color: var(--red-deep); }
+.fig.due span { color: #7a1d21; }
+
+.actions { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; padding: 12px 18px 4px; }
+.actions button { min-height: 44px; font-size: 15px; }
+
+.ruled {
+  list-style: none; margin: 10px 18px 0; padding: 0;
+  line-height: 32px;
+  background-image: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+}
+.ruled li { display: flex; justify-content: space-between; gap: 10px; height: 32px; }
+.ruled .w { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 55%; }
+.ruled .vi { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.ruled .empty { color: var(--muted); }
+.hint { margin: 0 18px 14px; font-size: 17px; line-height: 32px; color: var(--muted); }
