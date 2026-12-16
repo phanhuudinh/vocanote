@@ -49,7 +49,11 @@ main { flex: 1; display: grid; place-items: center; padding: 32px max(4vw, 16px)
 .hint .hand { display: block; font-size: 22px; color: var(--red); margin-bottom: 4px; }
 
 .vi { font: 900 clamp(26px, 4.5vw, 36px)/1.2 var(--sans); margin-top: 14px; color: var(--blue); }
-.en { margin: 16px auto 0; max-width: 52ch; font-size: 16px; color: var(--ink); }
+.others { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 12px; width: fit-content; max-width: 470px; margin: 8px auto 0; text-align: left; font-size: 17px; line-height: 32px; }
+.others:empty { display: none; }
+.opos { color: var(--blue); font-weight: 800; }
+.en { margin: 16px auto 0; max-width: 52ch; font-size: 16px; line-height: 32px; color: var(--muted); }
+.en b { font-weight: 800; }
 .ex { margin: 10px auto 0; max-width: 52ch; font-size: 15px; font-style: italic; color: var(--muted); }
 .note { margin-top: 16px; font: 400 21px/1.35 var(--hand); color: var(--red); }
 .en:empty, .ex:empty, .note:empty, .ctx:empty, .phon:empty { display: none; }

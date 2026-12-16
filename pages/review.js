@@ -1,5 +1,6 @@
 import { getWords, updateWord, isDue, nextReview } from '../lib/storage.js';
 import { hydrateIcons } from '../lib/icons.js';
+import { PREVIEW_LIMIT, normalizeMeanings } from '../lib/meanings.js';
 
 hydrateIcons();
 
@@ -33,6 +34,30 @@ function renderContext(el, ctx, word) {
       el.append(b);
     } else el.append(p);
   });
+}
+
+// Other meanings: up to PREVIEW_LIMIT terms per part of speech (no toggle, a click flips the card).
+function renderOthers(el, meanings) {
+  el.replaceChildren();
+  for (const { pos, terms } of normalizeMeanings(meanings)) {
+    const p = document.createElement('span');
+    p.className = 'opos';
+    p.textContent = pos;
+    const t = document.createElement('div');
+    t.textContent = terms.slice(0, PREVIEW_LIMIT).join(', ');
+    el.append(p, t);
+  }
+}
+
+// Definition prefixed with its part of speech: "noun · A sweet spread…".
+function renderDefinition(el, w) {
+  el.replaceChildren();
+  if (w.partOfSpeech) {
+    const pos = document.createElement('b');
+    pos.textContent = w.partOfSpeech;
+    el.append(pos);
+  }
+  if (w.definitionEn) el.append(w.partOfSpeech ? ' · ' : '', w.definitionEn);
 }
 
 function speak() {
@@ -77,9 +102,8 @@ function showNext() {
   renderContext($('fCtx'), current.context, current.word);
   $('bWord').textContent = current.word + (current.phonetic ? '  ' + current.phonetic : '');
   $('bVi').textContent = current.meaningVi || '(chưa có nghĩa tiếng Việt)';
-  $('bEn').textContent = current.definitionEn
-    ? (current.partOfSpeech ? `(${current.partOfSpeech}) ` : '') + current.definitionEn
-    : '';
+  renderOthers($('bOthers'), current.meanings);
+  renderDefinition($('bEn'), current);
   $('bEx').textContent = current.example ? `e.g. ${current.example}` : '';
   $('bNote').textContent = current.note || '';
   setFlipped(false);

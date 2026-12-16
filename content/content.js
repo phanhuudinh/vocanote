@@ -7,6 +7,7 @@
   const MAX_CHARS = 60;
   const MAX_WORDS = 5;
   const CARD_W = 384;
+  const PREVIEW = 3; // terms shown per part of speech before the "+N" button (same as lib/meanings.js)
 
   const svg = (d) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -194,6 +195,56 @@
     return q;
   }
 
+  // Clean stored/looked-up meanings (small local copy of lib/meanings.js, which we cannot import here).
+  function cleanMeanings(value) {
+    if (!Array.isArray(value)) return [];
+    const out = [];
+    for (const e of value) {
+      if (!e || !Array.isArray(e.terms)) continue;
+      const terms = [...new Set(e.terms.filter((t) => typeof t === 'string').map((t) => t.trim()).filter(Boolean))];
+      if (terms.length) out.push({ pos: typeof e.pos === 'string' ? e.pos.trim() : '', terms });
+    }
+    return out;
+  }
+
+  // "Các nghĩa khác": terms grouped by part of speech, first PREVIEW shown, "+N" expands the rest.
+  function meaningsBlock(meanings, onResize) {
+    const wrap = el('div', 'vn-others');
+    wrap.append(el('span', 'vn-others-label', 'Các nghĩa khác'));
+    const grid = el('div', 'vn-mgrid');
+    for (const { pos, terms } of meanings) {
+      grid.append(el('span', 'vn-mpos', pos));
+      const cell = el('div', 'vn-mterms');
+      const text = el('span');
+      cell.append(text);
+      const hidden = terms.length - PREVIEW;
+      if (hidden > 0) {
+        let open = false;
+        const toggle = el('button', 'vn-more');
+        toggle.type = 'button';
+        const sync = () => {
+          text.textContent = (open ? terms : terms.slice(0, PREVIEW)).join(', ') + ' ';
+          toggle.textContent = open ? 'Thu gọn' : '+' + hidden;
+          toggle.setAttribute('aria-expanded', String(open));
+          toggle.setAttribute('aria-label', (open ? 'Thu gọn các nghĩa ' : `Xem thêm ${hidden} nghĩa `) + (pos || 'khác'));
+        };
+        toggle.addEventListener('click', () => {
+          open = !open;
+          sync();
+          onResize();
+          toggle.focus();
+        });
+        sync();
+        cell.append(toggle);
+      } else {
+        text.textContent = terms.join(', ');
+      }
+      grid.append(cell);
+    }
+    wrap.append(grid);
+    return wrap;
+  }
+
   function status(html) {
     const s = el('div', 'vn-status');
     s.innerHTML = html;
@@ -234,10 +285,13 @@
     const data = existing
       ? { ...info, ...Object.fromEntries(Object.entries(existing).filter(([, v]) => v)) }
       : { ...info, word: text };
+    // [] is truthy, so the merge above would let an empty stored list hide the fresh lookup.
+    const own = cleanMeanings(existing?.meanings);
+    data.meanings = own.length ? own : cleanMeanings(info.meanings);
 
     const form = el('form');
 
-    // Header: editable headword, pronunciation, part of speech.
+    // Header: editable headword, pronunciation.
     const head = el('div', 'vn-head');
     const row = el('div', 'vn-headrow');
     const word = document.createElement('input');
@@ -251,19 +305,22 @@
       iconButton('close', 'Đóng (Esc)', hideAll)
     );
     head.append(row);
-    if (data.phonetic || data.partOfSpeech) {
-      const meta = el('div', 'vn-meta');
-      if (data.phonetic) meta.append(el('span', null, data.phonetic));
-      if (data.partOfSpeech) meta.append(el('span', 'vn-pos', data.partOfSpeech));
-      head.append(meta);
-    }
+    if (data.phonetic) head.append(el('div', 'vn-meta', data.phonetic));
 
     const body = el('div', 'vn-body');
     if (existing) body.append(el('div', 'vn-note', 'Từ này đã có trong vở, lưu sẽ cập nhật.'));
     if (info.error) body.append(el('div', 'vn-warn', info.error));
     body.append(
-      field('Nghĩa tiếng Việt', 'meaningVi', data.meaningVi, { main: true }),
-      field('Định nghĩa tiếng Anh', 'definitionEn', data.definitionEn, { multiline: true }),
+      field('Nghĩa tiếng Việt', 'meaningVi', data.meaningVi, { main: true })
+    );
+    if (data.meanings.length) {
+      body.append(meaningsBlock(data.meanings, () => place(card, rect, CARD_W, card.offsetHeight)));
+    }
+    body.append(
+      field(
+        'Định nghĩa tiếng Anh' + (data.partOfSpeech ? ' · ' + data.partOfSpeech : ''),
+        'definitionEn', data.definitionEn, { multiline: true }
+      ),
       field('Ghi chú', 'note', data.note, { hand: true, placeholder: 'viết vài chữ để dễ nhớ…' })
     );
     if (context) body.append(contextQuote(context, text));
@@ -288,6 +345,7 @@
         note: fd.get('note').trim(),
         phonetic: data.phonetic || '',
         partOfSpeech: data.partOfSpeech || '',
+        meanings: data.meanings,
         example: data.example || '',
         audio: data.audio || '',
       };

@@ -25,7 +25,7 @@ Tabs that are already open get the extension automatically after install or relo
 ## Lookup sources
 
 - English definition: [Free Dictionary API](https://dictionaryapi.dev/) (single words only).
-- Vietnamese meaning: Google Translate (unofficial public endpoint; if it fails, type the meaning yourself).
+- Vietnamese meaning: Google Translate (unofficial public endpoint; if it fails, type the meaning yourself). The same request also returns the other meanings grouped by part of speech (single words and some phrases); they are saved in the `meanings` field next to the main meaning and can be edited in the notebook.
 
 Only the highlighted text is sent to these two services. Everything else stays in the browser (`chrome.storage.local`).
 Removing the extension deletes its local data, so back up to JSON regularly or turn on Google Drive sync.
@@ -87,6 +87,8 @@ lib/storage.js        word storage, delete tombstones, Leitner scheduling
 lib/lookup.js         dictionary and translation lookups
 lib/sync.js           Google Drive appDataFolder sync
 lib/merge.js          merge rules for sync (pure, testable)
+lib/meanings.js       other meanings by part of speech: parse, clean, edit as text (pure, testable)
+test/                 unit tests (node:test)
 lib/icons.js          inline SVG icons
 fonts/                bundled Nunito and Mynerve (latin + vietnamese subsets)
 icons/                extension icons (16, 48, 128) and a 512 px logo
@@ -94,6 +96,10 @@ docs/                 homepage, privacy policy and terms of service for GitHub P
 store/                Chrome Web Store listing text, screenshots and promo images
 scripts/package.py    builds dist/vocanote-<version>.zip for the Web Store
 ```
+
+## Tests
+
+The pure modules have unit tests (Node 20+, no install needed). Run them from the project root with `node --test`.
 
 ## Fonts
 

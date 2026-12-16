@@ -2,6 +2,9 @@ import {
   getWords, saveWord, updateWord, deleteWord, replaceAll, isDue, normalize,
 } from '../lib/storage.js';
 import { hydrateIcons } from '../lib/icons.js';
+import {
+  PREVIEW_LIMIT, normalizeMeanings, meaningsToText, meaningsFromText,
+} from '../lib/meanings.js';
 
 const $ = (id) => document.getElementById(id);
 const listEl = $('list');
@@ -17,6 +20,7 @@ const EDIT_FIELDS = [
   ['phonetic', 'Phiên âm'],
   ['partOfSpeech', 'Từ loại'],
   ['meaningVi', 'Nghĩa tiếng Việt'],
+  ['meaningsText', 'Các nghĩa khác', true], // edited as text, saved as the meanings array
   ['definitionEn', 'Định nghĩa tiếng Anh', true],
   ['example', 'Ví dụ', true],
   ['context', 'Ngữ cảnh', true],
@@ -78,6 +82,59 @@ function setHighlighted(el, text, q, word) {
   el.append(text.slice(i));
 }
 
+const allTerms = (w) => normalizeMeanings(w.meanings).flatMap((m) => m.terms);
+
+// Other meanings grouped by part of speech; first PREVIEW_LIMIT terms, "+N" expands the rest.
+// A group opens by itself when the search term matches one of its hidden terms.
+function renderMeanings(el, meanings, q) {
+  el.replaceChildren();
+  const groups = normalizeMeanings(meanings);
+  if (!groups.length) return;
+  const grid = document.createElement('div');
+  grid.className = 'mgrid';
+  for (const { pos, terms } of groups) {
+    const posEl = document.createElement('span');
+    posEl.className = 'mpos';
+    posEl.textContent = pos;
+    const cell = document.createElement('div');
+    cell.className = 'mterms';
+    const text = document.createElement('span');
+    const hidden = terms.length - PREVIEW_LIMIT;
+    let open = Boolean(q) && terms.slice(PREVIEW_LIMIT).some((t) => t.toLowerCase().includes(q));
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'more';
+    const sync = () => {
+      setHighlighted(text, (open || hidden <= 0 ? terms : terms.slice(0, PREVIEW_LIMIT)).join(', '), q);
+      toggle.textContent = open ? 'Thu gọn' : '+' + hidden;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', (open ? 'Thu gọn các nghĩa ' : `Xem thêm ${hidden} nghĩa `) + (pos || 'khác'));
+    };
+    toggle.addEventListener('click', () => { open = !open; sync(); });
+    sync();
+    cell.append(text);
+    if (hidden > 0) cell.append(' ', toggle);
+    grid.append(posEl, cell);
+  }
+  el.append(grid);
+}
+
+function renderDefinition(el, w, q) {
+  el.replaceChildren();
+  if (!w.partOfSpeech && !w.definitionEn) return;
+  if (w.partOfSpeech) {
+    const pos = document.createElement('span');
+    pos.className = 'en-pos';
+    pos.textContent = w.partOfSpeech;
+    el.append(pos);
+  }
+  if (w.definitionEn) {
+    const def = document.createElement('span');
+    setHighlighted(def, w.definitionEn, q);
+    el.append(w.partOfSpeech ? ' · ' : '', def);
+  }
+}
+
 function filtered() {
   const q = normalize($('search').value);
   const f = filterValue;
@@ -85,7 +142,7 @@ function filtered() {
     if (f === 'due' && !isDue(w)) return false;
     if (f === 'learned' && (w.review?.box || 1) < 5) return false;
     if (!q) return true;
-    return [w.word, w.meaningVi, w.definitionEn, w.note, w.context]
+    return [w.word, w.meaningVi, ...allTerms(w), w.definitionEn, w.note, w.context]
       .some((s) => (s || '').toLowerCase().includes(q));
   });
   const s = $('sort').value;
@@ -100,9 +157,9 @@ function renderRow(w, q) {
   if (editingId === w.id) return renderEdit(node, w);
   setHighlighted(node.querySelector('.word'), w.word, q);
   node.querySelector('.phon').textContent = w.phonetic || '';
-  node.querySelector('.pos').textContent = w.partOfSpeech || '';
   setHighlighted(node.querySelector('.vi'), w.meaningVi || '—', q);
-  setHighlighted(node.querySelector('.en'), w.definitionEn, q);
+  renderMeanings(node.querySelector('.others'), w.meanings, q);
+  renderDefinition(node.querySelector('.en'), w, q);
   setHighlighted(node.querySelector('.ctx'), w.context ? `“${w.context}”` : '', q, w.word);
   setHighlighted(node.querySelector('.note'), w.note, q);
   const box = node.querySelector('.box');
@@ -133,11 +190,27 @@ function renderRow(w, q) {
 function renderEdit(node, w) {
   const form = document.createElement('form');
   form.className = 'edit-form';
+  const initialMeanings = meaningsToText(w.meanings);
   for (const [key, label, multi] of EDIT_FIELDS) {
     const l = document.createElement('label');
     l.textContent = label;
     const input = document.createElement(multi ? 'textarea' : 'input');
     input.name = key;
+    input.id = `ef-${key}`;
+    l.htmlFor = input.id;
+    if (key === 'meaningsText') {
+      input.value = initialMeanings;
+      input.rows = 3;
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.id = 'ef-meaningsHint';
+      hint.textContent = 'Mỗi dòng một từ loại. Các nghĩa cách nhau bằng dấu phẩy.';
+      input.setAttribute('aria-describedby', hint.id);
+      const cell = document.createElement('div');
+      cell.append(input, hint);
+      form.append(l, cell);
+      continue;
+    }
     input.value = w[key] || '';
     form.append(l, input);
   }
@@ -156,6 +229,10 @@ function renderEdit(node, w) {
     e.preventDefault();
     const patch = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()]));
     if (!patch.word) return toast('Từ không được để trống');
+    // Only re-parse when the text changed: a Google term may itself contain a comma.
+    const { meaningsText } = Object.fromEntries(new FormData(form));
+    delete patch.meaningsText;
+    if (String(meaningsText ?? '').trim() !== initialMeanings.trim()) patch.meanings = meaningsFromText(meaningsText);
     await updateWord(w.id, patch);
     editingId = null;
     await reload();
@@ -209,7 +286,7 @@ $('exportCsv').addEventListener('click', () => {
   const header = ['Front', 'Back', 'Phonetic', 'Context', 'Note', 'Source'];
   const rows = words.map((w) => [
     w.word,
-    [w.meaningVi, w.definitionEn].filter(Boolean).join(' — '),
+    [w.meaningVi, meaningsToText(w.meanings).replace(/\n/g, '; '), w.definitionEn].filter(Boolean).join(' — '),
     w.phonetic, w.context, w.note, w.sourceUrl,
   ]);
   const csv = [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
@@ -238,6 +315,7 @@ $('importJson').addEventListener('change', async (e) => {
         ...w,
         id: byWord.get(key)?.id || w.id || crypto.randomUUID(),
         createdAt: w.createdAt || Date.now(),
+        meanings: normalizeMeanings(w.meanings ?? byWord.get(key)?.meanings),
         updatedAt: Date.now(),
         review: w.review || byWord.get(key)?.review || { box: 1, dueAt: Date.now(), reviewedCount: 0 },
       });
