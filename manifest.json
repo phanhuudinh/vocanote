@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VocaNote",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Highlight unfamiliar English words to look up and save them with Vietnamese meanings, then review with flashcards.",
   "permissions": [
     "storage",
