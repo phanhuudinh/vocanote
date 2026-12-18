@@ -1,5 +1,5 @@
 import { lookup } from './lib/lookup.js';
-import { findWord, saveWord } from './lib/storage.js';
+import { findWord, addWord } from './lib/storage.js';
 import { syncNow, disconnect, getSyncState, isConfigured, isOwnWrite } from './lib/sync.js';
 
 const SYNC_SOON = 'vocanote-sync-soon';
@@ -48,7 +48,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const handlers = {
     lookup: () => lookup(msg.text),
     findWord: () => findWord(msg.word),
-    saveWord: () => saveWord(msg.data),
+    addWord: () => addWord(msg.data, { force: !!msg.force }),
     openPage: () => chrome.tabs.create({ url: chrome.runtime.getURL(msg.page) }),
     syncStatus: async () => ({ ...(await getSyncState()), configured: isConfigured() }),
     syncConnect: () => syncNow({ interactive: true }),

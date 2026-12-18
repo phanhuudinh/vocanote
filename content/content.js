@@ -19,7 +19,8 @@
   };
 
   let host, shadow, btn, card;
-  let current = null; // { text, context, rect }
+  let current = null; // { text, context, rect, existing }
+  let checkSeq = 0; // ignores stale "already saved?" answers after a new selection
 
   function send(msg) {
     return new Promise((resolve) => {
@@ -73,9 +74,7 @@
     shadow.appendChild(link);
 
     btn = document.createElement('button');
-    btn.className = 'vn-btn';
-    btn.title = 'Lưu vào VocaNote';
-    btn.innerHTML = ICON.plus + '<span>Ghi lại</span>';
+    setButtonSaved(false);
     btn.hidden = true;
     btn.addEventListener('mousedown', (e) => e.preventDefault()); // keep selection
     btn.addEventListener('click', onButtonClick);
@@ -111,6 +110,13 @@
     const hit = sentences.find((s) => s.toLowerCase().includes(lower)) || '';
     const s = hit.trim();
     return s.length > 300 ? s.slice(0, 297) + '…' : s;
+  }
+
+  // The floating pill: "+ Ghi lại" for a new word, "✓ Đã có" for a word already in the notebook.
+  function setButtonSaved(saved) {
+    btn.className = 'vn-btn' + (saved ? ' vn-btn-saved' : '');
+    btn.title = saved ? 'Từ này đã có trong VocaNote' : 'Lưu vào VocaNote';
+    btn.innerHTML = saved ? ICON.check + '<span>Đã có</span>' : ICON.plus + '<span>Ghi lại</span>';
   }
 
   function hideButton() {
@@ -152,9 +158,17 @@
       if (!rect || (!rect.width && !rect.height)) return;
       ensureHost();
       if (!card.hidden) return; // don't interrupt an open card
-      current = { text, context: extractContext(sel, text), rect };
+      current = { text, context: extractContext(sel, text), rect, existing: undefined };
+      setButtonSaved(false);
       btn.hidden = false;
       place(btn, rect);
+      const seq = ++checkSeq;
+      const mine = current;
+      send({ type: 'findWord', word: text }).then((res) => {
+        if (seq !== checkSeq || current !== mine) return;
+        mine.existing = res.ok ? res.result : null;
+        if (mine.existing && !btn.hidden) setButtonSaved(true);
+      });
     }, 10);
   }
 
@@ -263,31 +277,96 @@
 
   async function onButtonClick() {
     if (!current) return;
-    const { text, context, rect } = current;
     hideButton();
+    const { text, context, rect } = current;
+    let { existing } = current;
+    if (existing === undefined) { // the "already saved?" check has not answered yet
+      const res = await send({ type: 'findWord', word: text });
+      existing = res.ok ? res.result : null;
+      if (!current) return; // closed meanwhile
+    }
+    if (existing) {
+      card.hidden = false;
+      return renderSaved(text, context, existing, rect);
+    }
+    startAdd(text, context, rect, false);
+  }
+
+  async function startAdd(text, context, rect, force) {
     const loading = status('<span class="vn-spin"></span><span>Đang tra <b></b></span>');
     loading.querySelector('b').textContent = text;
     card.replaceChildren(loading);
     card.hidden = false;
     place(card, rect, CARD_W, 60);
-
-    const [existingRes, lookupRes] = await Promise.all([
-      send({ type: 'findWord', word: text }),
-      send({ type: 'lookup', text }),
-    ]);
+    const res = await send({ type: 'lookup', text });
     if (card.hidden) return; // closed while loading
-    const existing = existingRes.ok ? existingRes.result : null;
-    const info = lookupRes.ok ? lookupRes.result : { error: lookupRes.error };
-    renderCard(text, context, info, existing, rect);
+    renderCard(text, context, res.ok ? res.result : { error: res.error }, rect, force);
   }
 
-  function renderCard(text, context, info, existing, rect) {
-    const data = existing
-      ? { ...info, ...Object.fromEntries(Object.entries(existing).filter(([, v]) => v)) }
-      : { ...info, word: text };
-    // [] is truthy, so the merge above would let an empty stored list hide the fresh lookup.
-    const own = cleanMeanings(existing?.meanings);
-    data.meanings = own.length ? own : cleanMeanings(info.meanings);
+  // Read-only card for a word that is already in the notebook: nothing to save, nothing overwritten.
+  function renderSaved(text, context, w, rect) {
+    const head = el('div', 'vn-head');
+    const row = el('div', 'vn-headrow');
+    row.append(
+      el('div', 'vn-word vn-word-static', w.word),
+      iconButton('speak', 'Phát âm', () => speak(w.word, w.audio)),
+      iconButton('close', 'Đóng (Esc)', hideAll)
+    );
+    head.append(row);
+    if (w.phonetic) head.append(el('div', 'vn-meta', w.phonetic));
+
+    const exact = text.trim().toLowerCase() === w.word.trim().toLowerCase();
+    const body = el('div', 'vn-body');
+    const note = el('div', 'vn-note');
+    note.append(ICON_TEXT('Đã có trong vở'));
+    if (!exact) note.append(' · bạn chọn ', el('b', null, text), ', một dạng của ', el('b', null, w.word));
+    body.append(note);
+    if (w.meaningVi) body.append(readOnly('Nghĩa tiếng Việt', w.meaningVi, 'vn-ro-main'));
+    const meanings = cleanMeanings(w.meanings);
+    if (meanings.length) body.append(meaningsBlock(meanings, () => place(card, rect, CARD_W, card.offsetHeight)));
+    if (w.definitionEn) {
+      body.append(readOnly('Định nghĩa tiếng Anh' + (w.partOfSpeech ? ' · ' + w.partOfSpeech : ''), w.definitionEn));
+    }
+    if (w.note) body.append(readOnly('Ghi chú', w.note, 'vn-ro-hand'));
+
+    const foot = el('div', 'vn-foot');
+    foot.append(el('span', 'vn-src', ''));
+    if (!exact) {
+      const sep = el('button', 'vn-secondary', 'Thêm “' + text + '” riêng');
+      sep.type = 'button';
+      sep.title = 'Lưu thành một từ riêng, không gộp với “' + w.word + '”';
+      sep.addEventListener('click', () => startAdd(text, context, rect, true));
+      foot.append(sep);
+    }
+    const open = el('button', 'vn-primary', 'Mở vở');
+    open.type = 'button';
+    open.addEventListener('click', () => {
+      send({ type: 'openPage', page: 'pages/manager.html' });
+      hideAll();
+    });
+    foot.append(open);
+
+    card.replaceChildren(head, body, foot);
+    place(card, rect, CARD_W, card.offsetHeight || 260);
+    open.focus();
+  }
+
+  function ICON_TEXT(label) {
+    const s = el('span', 'vn-note-head');
+    s.innerHTML = ICON.check;
+    s.append(label);
+    return s;
+  }
+
+  function readOnly(label, value, cls) {
+    const wrap = el('div', 'vn-ro' + (cls ? ' ' + cls : ''));
+    wrap.append(el('span', null, label), el('div', 'vn-ro-val', value));
+    return wrap;
+  }
+
+  function renderCard(text, context, info, rect, force) {
+    const data = { ...info, word: text };
+    data.meanings = cleanMeanings(info.meanings);
 
     const form = el('form');
 
@@ -308,7 +387,6 @@
     if (data.phonetic) head.append(el('div', 'vn-meta', data.phonetic));
 
     const body = el('div', 'vn-body');
-    if (existing) body.append(el('div', 'vn-note', 'Từ này đã có trong vở, lưu sẽ cập nhật.'));
     if (info.error) body.append(el('div', 'vn-warn', info.error));
     body.append(
       field('Nghĩa tiếng Việt', 'meaningVi', data.meaningVi, { main: true })
@@ -330,7 +408,7 @@
     const cancel = el('button', 'vn-secondary', 'Huỷ');
     cancel.type = 'button';
     cancel.addEventListener('click', hideAll);
-    const save = el('button', 'vn-primary', existing ? 'Cập nhật' : 'Ghi vào vở');
+    const save = el('button', 'vn-primary', 'Ghi vào vở');
     save.type = 'submit';
     foot.append(cancel, save);
 
@@ -348,14 +426,19 @@
         meanings: data.meanings,
         example: data.example || '',
         audio: data.audio || '',
+        context,
+        sourceUrl: location.href,
+        sourceTitle: document.title,
       };
       if (!payload.word) return word.focus();
-      if (!existing) {
-        Object.assign(payload, { context, sourceUrl: location.href, sourceTitle: document.title });
-      }
       save.disabled = true;
       save.textContent = 'Đang lưu…';
-      const res = await send({ type: 'saveWord', data: payload });
+      // A headword typed with different casing than the selection is still the user's choice.
+      const res = await send({ type: 'addWord', data: payload, force: force && payload.word.toLowerCase() === text.toLowerCase() });
+      if (res.ok && res.result.exists) {
+        // The (edited) headword is already saved: show it instead of overwriting it.
+        return renderSaved(payload.word, context, res.result.word, rect);
+      }
       if (res.ok) {
         const done = status(ICON.check + '<span>Đã ghi <b></b> vào vở</span>');
         done.classList.add('vn-done');
@@ -364,7 +447,7 @@
         setTimeout(hideAll, 1200);
       } else {
         save.disabled = false;
-        save.textContent = existing ? 'Cập nhật' : 'Ghi vào vở';
+        save.textContent = 'Ghi vào vở';
         body.prepend(el('div', 'vn-warn', 'Lỗi: ' + res.error));
       }
     });

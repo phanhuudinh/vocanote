@@ -5,6 +5,7 @@ import { hydrateIcons } from '../lib/icons.js';
 import {
   PREVIEW_LIMIT, normalizeMeanings, meaningsToText, meaningsFromText,
 } from '../lib/meanings.js';
+import { findSame, findDuplicateGroups, mergeGroup } from '../lib/forms.js';
 
 const $ = (id) => document.getElementById(id);
 const listEl = $('list');
@@ -12,6 +13,8 @@ const tpl = $('rowTpl');
 let words = [];
 let editingId = null;
 let filterValue = 'all';
+let ignoredDupes = new Set(); // group keys the user chose to keep apart
+const IGNORE_KEY = 'ignoredDupes';
 hydrateIcons();
 hydrateIcons(tpl.content);
 
@@ -265,9 +268,65 @@ function render() {
   listEl.replaceChildren(...items.map((w) => renderRow(w, q)));
 }
 
+const groupKey = (g) => g.map((w) => w.id).sort().join('|');
+
+function renderDupes() {
+  const groups = findDuplicateGroups(words).filter((g) => !ignoredDupes.has(groupKey(g)));
+  $('dupes').hidden = !groups.length;
+  if (!groups.length) return;
+  $('dupesTitle').textContent = `Có ${groups.length} từ được lưu nhiều lần dưới dạng khác nhau`;
+  $('mergeAll').hidden = groups.length < 2;
+  $('dupesList').replaceChildren(...groups.map((g) => {
+    const { keep } = mergeGroup(g);
+    const li = document.createElement('li');
+    const forms = document.createElement('span');
+    forms.className = 'forms';
+    const b = document.createElement('b');
+    b.textContent = keep.word;
+    forms.append(b, ' ← ', g.filter((w) => w !== keep).map((w) => w.word).join(', '));
+    const merge = document.createElement('button');
+    merge.type = 'button';
+    merge.textContent = `Gộp vào “${keep.word}”`;
+    merge.addEventListener('click', async () => {
+      await mergeInto(g);
+      await reload();
+      toast(`Đã gộp vào “${keep.word}”`);
+    });
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.className = 'ghost';
+    skip.textContent = 'Giữ riêng';
+    skip.title = 'Đây là các từ khác nhau, đừng nhắc lại';
+    skip.addEventListener('click', async () => {
+      ignoredDupes.add(groupKey(g));
+      await chrome.storage.local.set({ [IGNORE_KEY]: [...ignoredDupes] });
+      renderDupes();
+    });
+    li.append(forms, merge, skip);
+    return li;
+  }));
+}
+
+async function mergeInto(group) {
+  const { keep, patch, drop } = mergeGroup(group);
+  if (Object.keys(patch).length) await updateWord(keep.id, patch);
+  for (const id of drop) await deleteWord(id); // leaves tombstones so sync does not bring them back
+}
+
+$('mergeAll').addEventListener('click', async () => {
+  const groups = findDuplicateGroups(words).filter((g) => !ignoredDupes.has(groupKey(g)));
+  if (!confirm(`Gộp ${groups.length} nhóm từ trùng? Mỗi nhóm giữ lại dạng gốc.`)) return;
+  for (const g of groups) await mergeInto(g);
+  await reload();
+  toast(`Đã gộp ${groups.length} nhóm`);
+});
+
 async function reload() {
   words = await getWords();
+  const data = await chrome.storage.local.get(IGNORE_KEY);
+  ignoredDupes = new Set(Array.isArray(data[IGNORE_KEY]) ? data[IGNORE_KEY] : []);
   render();
+  renderDupes();
 }
 
 function download(name, content, type) {
@@ -332,12 +391,13 @@ $('addForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const text = $('addInput').value.trim();
   if (!text) return;
-  const existing = words.find((w) => normalize(w.word) === normalize(text));
-  if (existing) {
+  const existing = findSame(words, text);
+  const exact = existing && normalize(existing.word) === normalize(text);
+  if (existing && (exact || !confirm(`“${text}” là một dạng của “${existing.word}” đã có trong sổ.\nVẫn thêm thành từ riêng?`))) {
     $('addInput').value = '';
     editingId = existing.id;
     render();
-    return toast('Từ này đã có trong sổ');
+    return toast(exact ? 'Từ này đã có trong sổ' : `Đã có “${existing.word}” trong sổ`);
   }
   const btn = e.submitter;
   btn.disabled = true;

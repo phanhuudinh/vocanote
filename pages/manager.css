@@ -26,6 +26,16 @@ h1 .hand { color: var(--red); font-size: .72em; margin-left: 4px; display: inlin
 .count { margin-left: auto; font: 400 18px var(--hand); }
 
 .add { display: flex; gap: 8px; margin-bottom: 16px; }
+
+/* Same word saved in several forms (run / running) */
+.dupes { margin-bottom: 16px; padding: 12px 16px; background: var(--sticky); border: 2px solid var(--ink); border-radius: 12px; }
+.dupes-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dupes-head b { font-weight: 900; }
+.dupes ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dupes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dupes li .forms { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.dupes li .forms b { color: var(--red-deep); font-weight: 900; }
+.dupes li button { min-height: 34px; padding: 0 12px; font-size: 13px; }
 .add input { flex: 1; min-height: 46px; border-style: dashed; }
 
 /* Entries: a notebook page with a red margin */
