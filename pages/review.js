@@ -74,8 +74,6 @@ function speak() {
 function setFlipped(v) {
   flipped = v;
   $('card').classList.toggle('flipped', v);
-  $('forgot').disabled = !v;
-  $('remembered').disabled = !v;
 }
 
 function updateProgress() {
@@ -111,7 +109,7 @@ function showNext() {
 }
 
 async function answer(remembered) {
-  if (!current || !flipped) return;
+  if (!current) return;
   const w = current;
   const review = nextReview(w.review, remembered);
   await updateWord(w.id, { review });
